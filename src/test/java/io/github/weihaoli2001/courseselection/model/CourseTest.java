@@ -93,7 +93,7 @@ public class CourseTest {
     @Test
     void equalsComparesIdByContentNotReference() {
         Course course1 = new Course("CS101", "Data Structure 1", 1, 1); 
-        // Use New String on purpose
+        // new String creates a distinct object, so this fails if equals uses ==
         Course course2 = new Course(new String("CS101"), "Data Structure 2", 12, 12);
         assertTrue(course1.equals(course2));
     }
