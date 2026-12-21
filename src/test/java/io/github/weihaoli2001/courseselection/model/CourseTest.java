@@ -103,18 +103,18 @@ public class CourseTest {
     }
 
     @Test
-    void constructorRejectsOverlappingTimeSlots() {
+    void constructorRejectsNonAdjacentOverlappingTimeSlots() {
         List<TimeSlot> t1 = new ArrayList<>(DEFAULT_TIME_SLOTS);
         t1.add(new TimeSlot(DayOfWeek.TUESDAY, LocalTime.of(8, 10), LocalTime.of(9, 20)));
+        // only the 1st and 3rd overlap, so every pair must be checked
         t1.add(new TimeSlot(DayOfWeek.MONDAY, LocalTime.of(8, 10), LocalTime.of(9, 20)));
         assertThrows(IllegalArgumentException.class, () -> course("Lily", t1));
     }
 
     @Test
-    void constructorRejectsNonAdjacentOverlappingTimeSlots() {
+    void constructorAcceptsMultipleNonOverlappingTimeSlots() {
         List<TimeSlot> t1 = new ArrayList<>(DEFAULT_TIME_SLOTS);
         t1.add(new TimeSlot(DayOfWeek.THURSDAY, LocalTime.of(8, 10), LocalTime.of(9, 20)));
-        // only the 1st and 3rd overlap, so every pair must be checked
         t1.add(new TimeSlot(DayOfWeek.THURSDAY, LocalTime.of(15, 10), LocalTime.of(16, 20)));
         Course c1 = course("Lily", t1);
         assertEquals(t1, c1.getTimeSlots());
