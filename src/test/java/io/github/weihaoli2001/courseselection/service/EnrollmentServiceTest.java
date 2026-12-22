@@ -1,0 +1,130 @@
+package io.github.weihaoli2001.courseselection.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import io.github.weihaoli2001.courseselection.exception.CourseFullException;
+import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
+import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
+import io.github.weihaoli2001.courseselection.model.Course;
+import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.model.Student;
+import io.github.weihaoli2001.courseselection.model.TimeSlot;
+import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.InMemoryCourseRepository;
+import io.github.weihaoli2001.courseselection.repository.InMemoryEnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
+
+public class EnrollmentServiceTest {
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 22, 10, 0);
+    private static final Clock FIXED_CLOCK = Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
+
+    private EnrollmentRepository enrollmentRepository;
+    private EnrollmentService service;
+
+    // CS101 has 2 seats and MA201 has 30; they meet on different days.
+    @BeforeEach
+    void setUp() {
+        InMemoryStudentRepository studentRepository = new InMemoryStudentRepository();
+        studentRepository.save(new Student("S1", "Alice"));
+        studentRepository.save(new Student("S2", "Bob"));
+        studentRepository.save(new Student("S3", "Carol"));
+
+        InMemoryCourseRepository courseRepository = new InMemoryCourseRepository();
+        courseRepository.save(course("CS101", 2, DayOfWeek.MONDAY));
+        courseRepository.save(course("MA201", 30, DayOfWeek.TUESDAY));
+
+        enrollmentRepository = new InMemoryEnrollmentRepository();
+        service = new EnrollmentService(studentRepository, courseRepository, enrollmentRepository, FIXED_CLOCK);
+    }
+
+    private static Course course(String id, int capacity, DayOfWeek day) {
+        return new Course(id, "Course " + id, 4, capacity, "Lily",
+                List.of(new TimeSlot(day, LocalTime.of(8, 0), LocalTime.of(9, 30))));
+    }
+
+    @Test
+    void enrollSavesEnrollmentWithCurrentTime() {
+        service.enroll("S1", "CS101");
+
+        List<Enrollment> result = enrollmentRepository.findByStudentId("S1");
+        assertEquals(1, result.size());
+        assertEquals("CS101", result.get(0).getCourseId());
+        assertEquals(NOW, result.get(0).getEnrolledAt());
+    }
+
+    @Test
+    void enrollAllowsSameStudentInDifferentCourses() {
+        service.enroll("S1", "CS101");
+        service.enroll("S1", "MA201");
+
+        assertEquals(2, enrollmentRepository.findByStudentId("S1").size());
+    }
+
+    @Test
+    void enrollRejectsUnknownStudent() {
+        assertThrows(StudentNotFoundException.class, () -> service.enroll("S9", "CS101"));
+
+        assertEquals(0, enrollmentRepository.countByCourseId("CS101"));
+    }
+
+    @Test
+    void enrollRejectsUnknownCourse() {
+        assertThrows(CourseNotFoundException.class, () -> service.enroll("S1", "CS999"));
+
+        assertTrue(enrollmentRepository.findByStudentId("S1").isEmpty());
+    }
+
+    @Test
+    void enrollRejectsDuplicateAndKeepsOriginalEnrollment() {
+        LocalDateTime earlier = NOW.minusDays(1);
+        enrollmentRepository.save(new Enrollment("S1", "CS101", earlier));
+
+        assertThrows(DuplicateEnrollmentException.class, () -> service.enroll("S1", "CS101"));
+
+        List<Enrollment> result = enrollmentRepository.findByStudentId("S1");
+        assertEquals(1, result.size());
+        // save would overwrite the record, so an unchanged time proves it was not called
+        assertEquals(earlier, result.get(0).getEnrolledAt());
+    }
+
+    @Test
+    void enrollAllowsTakingTheLastSeat() {
+        service.enroll("S1", "CS101");
+        service.enroll("S2", "CS101");
+
+        assertEquals(2, enrollmentRepository.countByCourseId("CS101"));
+    }
+
+    @Test
+    void enrollRejectsWhenCourseIsFull() {
+        service.enroll("S1", "CS101");
+        service.enroll("S2", "CS101");
+
+        assertThrows(CourseFullException.class, () -> service.enroll("S3", "CS101"));
+
+        assertEquals(2, enrollmentRepository.countByCourseId("CS101"));
+        assertFalse(enrollmentRepository.existsByStudentIdAndCourseId("S3", "CS101"));
+    }
+
+    @Test
+    void enrollReportsDuplicateBeforeFull() {
+        service.enroll("S1", "CS101");
+        service.enroll("S2", "CS101");
+
+        assertThrows(DuplicateEnrollmentException.class, () -> service.enroll("S1", "CS101"));
+    }
+}

@@ -1,0 +1,45 @@
+package io.github.weihaoli2001.courseselection.service;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+
+import io.github.weihaoli2001.courseselection.exception.CourseFullException;
+import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
+import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
+import io.github.weihaoli2001.courseselection.model.Course;
+import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.repository.CourseRepository;
+import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.StudentRepository;
+
+public class EnrollmentService {
+    private final StudentRepository studentRepository;
+    private final CourseRepository courseRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final Clock clock;
+
+    public EnrollmentService(StudentRepository studentRepository,
+            CourseRepository courseRepository,
+            EnrollmentRepository enrollmentRepository,
+            Clock clock) {
+        this.studentRepository = studentRepository;
+        this.courseRepository = courseRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.clock = clock;
+    }
+
+    public void enroll(String studentId, String courseId) {
+        studentRepository.findById(studentId)
+                .orElseThrow(() -> new StudentNotFoundException(studentId));
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new CourseNotFoundException(courseId));
+        if (enrollmentRepository.existsByStudentIdAndCourseId(studentId, courseId)) {
+            throw new DuplicateEnrollmentException(studentId, courseId);
+        }
+        if (enrollmentRepository.countByCourseId(courseId) >= course.getCapacity()) {
+            throw new CourseFullException(courseId);
+        }
+        enrollmentRepository.save(new Enrollment(studentId, courseId, LocalDateTime.now(clock)));
+    }
+}
