@@ -2,7 +2,7 @@
 
 A course selection system in Java, built in stages: it starts as a layered command-line application and is planned to grow into a Spring Boot service that handles high-concurrency enrollment and recommends courses.
 
-> **Status: in development.** The in-memory command-line version works. Everything under [Roadmap](#roadmap) marked as planned is not implemented yet.
+> **Status: in development.** The command-line version works and saves enrollments to a CSV file. Everything under [Roadmap](#roadmap) marked as planned is not implemented yet.
 
 ## Features
 
@@ -18,7 +18,9 @@ An enrollment is rejected when:
 - the course overlaps with one the student already has
 - the student's total would exceed 40 credits
 
-Data is kept in memory, so it resets every time the program starts.
+Enrollments are saved to `data/enrollments.csv` after every change and loaded again at startup. Students and courses are fixed sample data for now.
+
+If the file contains an invalid line, the program stops and reports the line number. Skipping the line would delete it the next time the file is saved.
 
 ## Getting Started
 
@@ -39,7 +41,7 @@ mvn clean test
 
 ## Try It
 
-Sample data is loaded at startup. Log in as `S001`, `S002` or `S003`.
+Log in as `S001`, `S002` or `S003`. The first run also creates sample enrollments that fill CS107. To start over, delete `data/enrollments.csv`.
 
 ```text
 Student Id: S001
@@ -67,7 +69,7 @@ cli          console input and output
   |
 service      enrollment rules and queries
   |
-repository   storage interfaces, with in-memory implementations
+repository   storage interfaces, with in-memory and CSV implementations
 ```
 
 - `model` holds the domain classes: `Course`, `Student`, `Enrollment` and `TimeSlot`.
@@ -76,7 +78,7 @@ repository   storage interfaces, with in-memory implementations
 
 Design decisions:
 
-- **Services depend on repository interfaces.** Storage can move to MySQL without changing the enrollment rules.
+- **Services depend on repository interfaces.** Enrollments moved from memory to a CSV file without changing any service, and MySQL can be added the same way.
 - **Remaining seats are calculated, not stored.** Counting enrollments on each request costs more, but the number cannot drift from the actual enrollments.
 - **The clock is injected.** Tests use a fixed time, so their results are repeatable.
 
@@ -86,8 +88,8 @@ Known limitation: enrollment checks the rules and then saves, without locking. T
 
 | Stage | Scope | Status |
 |---|---|---|
-| 1 | In-memory command-line application | Working |
-| 2 | Persistence with MySQL and JDBC | Planned |
+| 1 | Command-line application | Working |
+| 2 | Persistence: CSV file, then MySQL with JDBC | CSV working, MySQL planned |
 | 3 | REST API with Spring Boot, MyBatis and JWT authentication | Planned |
 | 4 | High-concurrency enrollment: database locking compared with Redis, measured by load tests | Planned |
 | 5 | Course recommendation service in Python | Planned |
