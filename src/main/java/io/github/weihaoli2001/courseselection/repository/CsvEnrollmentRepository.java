@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,8 @@ import io.github.weihaoli2001.courseselection.model.Enrollment;
 public class CsvEnrollmentRepository implements EnrollmentRepository {
     private final Path path;
 
-    private record EnrollmentKey(String studentId, String courseId) {}
+    private record EnrollmentKey(String studentId, String courseId) {
+    }
 
     private final Map<EnrollmentKey, Enrollment> enrollments = new LinkedHashMap<>();
 
@@ -76,19 +78,33 @@ public class CsvEnrollmentRepository implements EnrollmentRepository {
         if (!Files.exists(path)) {
             return;
         }
+        int lineNumber = 1;
+        String line = "";
         try (BufferedReader reader = Files.newBufferedReader(path)) {
-            String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(",", 3);
+                if (parts.length != 3) {
+                    throw new IllegalStateException(invalidLineMessage(lineNumber, line));
+                }
                 String studentId = parts[0];
                 String courseId = parts[1];
                 LocalDateTime enrolledAt = LocalDateTime.parse(parts[2]);
-                enrollments.put(new EnrollmentKey(studentId, courseId),
+                EnrollmentKey enrollmentKey = new EnrollmentKey(studentId, courseId);
+                if (enrollments.containsKey(enrollmentKey)) {
+                    throw new IllegalStateException(invalidLineMessage(lineNumber, line));
+                }
+                enrollments.put(enrollmentKey,
                         new Enrollment(studentId, courseId, enrolledAt));
+                lineNumber += 1;
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read " + path, e);
+        } catch (DateTimeParseException | IllegalArgumentException e) {
+            throw new IllegalStateException(invalidLineMessage(lineNumber, line), e);
         }
     }
 
+    private String invalidLineMessage(int lineNumber, String line) {
+        return "Invalid line " + lineNumber + " in " + path + ": " + line;
+    }
 }
