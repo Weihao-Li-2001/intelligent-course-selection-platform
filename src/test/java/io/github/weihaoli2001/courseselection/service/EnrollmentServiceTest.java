@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.exception.CourseFullException;
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.CreditLimitExceededException;
 import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.TimeConflictException;
@@ -48,13 +49,21 @@ public class EnrollmentServiceTest {
         courseRepository.save(course("CS101", 2, DayOfWeek.MONDAY));
         courseRepository.save(course("MA201", 30, DayOfWeek.TUESDAY));
         courseRepository.save(course("PH301", 30, DayOfWeek.MONDAY));
+        // credit limit is 40: BIG1 + BIG2 reach it exactly, SMALL goes over by one
+        courseRepository.save(course("BIG1", 20, 30, DayOfWeek.WEDNESDAY));
+        courseRepository.save(course("BIG2", 20, 30, DayOfWeek.THURSDAY));
+        courseRepository.save(course("SMALL", 1, 30, DayOfWeek.FRIDAY));
 
         enrollmentRepository = new InMemoryEnrollmentRepository();
         service = new EnrollmentService(studentRepository, courseRepository, enrollmentRepository, FIXED_CLOCK);
     }
 
     private static Course course(String id, int capacity, DayOfWeek day) {
-        return new Course(id, "Course " + id, 4, capacity, "Lily",
+        return course(id, 4, capacity, day);
+    }
+
+    private static Course course(String id, int credits, int capacity, DayOfWeek day) {
+        return new Course(id, "Course " + id, credits, capacity, "Lily",
                 List.of(new TimeSlot(day, LocalTime.of(8, 0), LocalTime.of(9, 30))));
     }
 
@@ -155,5 +164,23 @@ public class EnrollmentServiceTest {
         service.enroll("S1", "PH301");
 
         assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S1", "PH301"));
+    }
+
+    @Test
+    void enrollAllowsReachingCreditLimitExactly() {
+        service.enroll("S1", "BIG1");
+        service.enroll("S1", "BIG2");
+
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S1", "BIG2"));
+    }
+
+    @Test
+    void enrollRejectsWhenCreditLimitExceeded() {
+        service.enroll("S1", "BIG1");
+        service.enroll("S1", "BIG2");
+
+        assertThrows(CreditLimitExceededException.class, () -> service.enroll("S1", "SMALL"));
+
+        assertFalse(enrollmentRepository.existsByStudentIdAndCourseId("S1", "SMALL"));
     }
 }
