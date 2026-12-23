@@ -78,6 +78,17 @@ public class Course {
         this.capacity = capacity;
     }
 
+    public boolean conflictsWith(Course other) {
+        for (TimeSlot timeSlotA : timeSlots) {
+            for (TimeSlot timeSlotB : other.getTimeSlots()) {
+                if (timeSlotA.overlapsWith(timeSlotB)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

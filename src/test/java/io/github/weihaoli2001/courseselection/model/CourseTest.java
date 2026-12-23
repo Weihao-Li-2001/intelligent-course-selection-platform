@@ -192,4 +192,44 @@ public class CourseTest {
         Course course1 = course("CS101", "Data Structure", 1, 1);
         assertFalse(course1.equals("CS101"));
     }
+
+    private static TimeSlot slot(DayOfWeek day, int startHour, int endHour) {
+        return new TimeSlot(day, LocalTime.of(startHour, 0), LocalTime.of(endHour, 0));
+    }
+
+    @Test
+    void conflictsWithReturnsTrueForOverlappingTime() {
+        Course course1 = course("Lily", List.of(slot(DayOfWeek.MONDAY, 8, 10)));
+        Course course2 = course("Tom", List.of(slot(DayOfWeek.MONDAY, 9, 11)));
+
+        assertTrue(course1.conflictsWith(course2));
+        assertTrue(course2.conflictsWith(course1));
+    }
+
+    @Test
+    void conflictsWithReturnsFalseForSameTimeOnDifferentDays() {
+        Course course1 = course("Lily", List.of(slot(DayOfWeek.MONDAY, 8, 10)));
+        Course course2 = course("Tom", List.of(slot(DayOfWeek.TUESDAY, 8, 10)));
+
+        assertFalse(course1.conflictsWith(course2));
+    }
+
+    @Test
+    void conflictsWithReturnsFalseForBackToBackTime() {
+        Course course1 = course("Lily", List.of(slot(DayOfWeek.MONDAY, 8, 10)));
+        Course course2 = course("Tom", List.of(slot(DayOfWeek.MONDAY, 10, 12)));
+
+        assertFalse(course1.conflictsWith(course2));
+    }
+
+    @Test
+    void conflictsWithChecksEveryPairOfTimeSlots() {
+        // only the last slot of each course overlaps
+        Course course1 = course("Lily",
+                List.of(slot(DayOfWeek.MONDAY, 8, 10), slot(DayOfWeek.FRIDAY, 8, 10)));
+        Course course2 = course("Tom",
+                List.of(slot(DayOfWeek.TUESDAY, 8, 10), slot(DayOfWeek.FRIDAY, 9, 11)));
+
+        assertTrue(course1.conflictsWith(course2));
+    }
 }

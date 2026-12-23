@@ -19,6 +19,7 @@ import io.github.weihaoli2001.courseselection.exception.CourseFullException;
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.TimeConflictException;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.Enrollment;
 import io.github.weihaoli2001.courseselection.model.Student;
@@ -35,7 +36,7 @@ public class EnrollmentServiceTest {
     private EnrollmentRepository enrollmentRepository;
     private EnrollmentService service;
 
-    // CS101 has 2 seats and MA201 has 30; they meet on different days.
+    // CS101 has only 2 seats. PH301 meets at the same time as CS101; MA201 conflicts with neither.
     @BeforeEach
     void setUp() {
         InMemoryStudentRepository studentRepository = new InMemoryStudentRepository();
@@ -46,6 +47,7 @@ public class EnrollmentServiceTest {
         InMemoryCourseRepository courseRepository = new InMemoryCourseRepository();
         courseRepository.save(course("CS101", 2, DayOfWeek.MONDAY));
         courseRepository.save(course("MA201", 30, DayOfWeek.TUESDAY));
+        courseRepository.save(course("PH301", 30, DayOfWeek.MONDAY));
 
         enrollmentRepository = new InMemoryEnrollmentRepository();
         service = new EnrollmentService(studentRepository, courseRepository, enrollmentRepository, FIXED_CLOCK);
@@ -126,5 +128,32 @@ public class EnrollmentServiceTest {
         service.enroll("S2", "CS101");
 
         assertThrows(DuplicateEnrollmentException.class, () -> service.enroll("S1", "CS101"));
+    }
+
+    @Test
+    void enrollRejectsTimeConflict() {
+        service.enroll("S1", "CS101");
+
+        assertThrows(TimeConflictException.class, () -> service.enroll("S1", "PH301"));
+
+        assertFalse(enrollmentRepository.existsByStudentIdAndCourseId("S1", "PH301"));
+    }
+
+    @Test
+    void enrollChecksConflictWithEveryEnrolledCourse() {
+        // only the second enrolled course conflicts with PH301
+        service.enroll("S1", "MA201");
+        service.enroll("S1", "CS101");
+
+        assertThrows(TimeConflictException.class, () -> service.enroll("S1", "PH301"));
+    }
+
+    @Test
+    void enrollIgnoresConflictWithOtherStudentsCourses() {
+        service.enroll("S2", "CS101");
+
+        service.enroll("S1", "PH301");
+
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S1", "PH301"));
     }
 }

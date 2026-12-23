@@ -2,11 +2,13 @@ package io.github.weihaoli2001.courseselection.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import io.github.weihaoli2001.courseselection.exception.CourseFullException;
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.TimeConflictException;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.Enrollment;
 import io.github.weihaoli2001.courseselection.repository.CourseRepository;
@@ -32,13 +34,26 @@ public class EnrollmentService {
     public void enroll(String studentId, String courseId) {
         studentRepository.findById(studentId)
                 .orElseThrow(() -> new StudentNotFoundException(studentId));
+
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new CourseNotFoundException(courseId));
+
         if (enrollmentRepository.existsByStudentIdAndCourseId(studentId, courseId)) {
             throw new DuplicateEnrollmentException(studentId, courseId);
         }
+
         if (enrollmentRepository.countByCourseId(courseId) >= course.getCapacity()) {
             throw new CourseFullException(courseId);
+        }
+
+        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
+        for (Enrollment enrollment : enrollments) {
+            String enrolledCourseId = enrollment.getCourseId();
+            Course enrolledCourse = courseRepository.findById(enrolledCourseId)
+                    .orElseThrow(() -> new CourseNotFoundException(enrolledCourseId));
+            if (enrolledCourse.conflictsWith(course)) {
+                throw new TimeConflictException(courseId, enrolledCourseId);
+            }
         }
         enrollmentRepository.save(new Enrollment(studentId, courseId, LocalDateTime.now(clock)));
     }
