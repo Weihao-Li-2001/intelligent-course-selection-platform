@@ -1,13 +1,15 @@
 package io.github.weihaoli2001.courseselection;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Scanner;
 
 import io.github.weihaoli2001.courseselection.cli.ConsoleMenu;
 import io.github.weihaoli2001.courseselection.repository.CourseRepository;
+import io.github.weihaoli2001.courseselection.repository.CsvEnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.InMemoryCourseRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryEnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
 import io.github.weihaoli2001.courseselection.repository.StudentRepository;
 import io.github.weihaoli2001.courseselection.service.CourseService;
@@ -16,9 +18,13 @@ import io.github.weihaoli2001.courseselection.service.StudentService;
 
 public class CourseSelectionApp {
     public static void main(String[] args) {
+        Path enrollmentFile = Path.of("data", "enrollments.csv");
+        boolean firstRun = !Files.exists(enrollmentFile);
+
         StudentRepository studentRepository = new InMemoryStudentRepository();
         CourseRepository courseRepository = new InMemoryCourseRepository();
-        EnrollmentRepository enrollmentRepository = new InMemoryEnrollmentRepository();
+        EnrollmentRepository enrollmentRepository = new CsvEnrollmentRepository(enrollmentFile);
+
         Clock clock = Clock.systemDefaultZone();
         Scanner scanner = new Scanner(System.in);
 
@@ -30,7 +36,9 @@ public class CourseSelectionApp {
         EnrollmentService enrollmentService = new EnrollmentService(studentRepository, courseRepository,
                 enrollmentRepository, clock);
 
-        DemoData.loadEnrollments(enrollmentService);
+        if (firstRun) {
+            DemoData.loadEnrollments(enrollmentService);
+        }
 
         ConsoleMenu consoleMenu = new ConsoleMenu(studentService, courseService, enrollmentService, scanner);
         consoleMenu.run();
