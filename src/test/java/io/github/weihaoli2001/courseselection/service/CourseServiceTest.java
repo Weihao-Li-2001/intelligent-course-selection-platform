@@ -2,6 +2,7 @@ package io.github.weihaoli2001.courseselection.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -12,12 +13,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
+import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.model.Student;
 import io.github.weihaoli2001.courseselection.model.TimeSlot;
 import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.InMemoryCourseRepository;
 import io.github.weihaoli2001.courseselection.repository.InMemoryEnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
 
 public class CourseServiceTest {
     private static final LocalDateTime DEFAULT_ENROLLED_AT = LocalDateTime.of(2026, 12, 23, 10, 0);
@@ -29,6 +33,10 @@ public class CourseServiceTest {
 
     @BeforeEach
     void setUp() {
+        InMemoryStudentRepository studentRepository = new InMemoryStudentRepository();
+        studentRepository.save(new Student("S1", "Alice"));
+        studentRepository.save(new Student("S2", "Bob"));
+
         cs101 = course("CS101", 2);
         ma201 = course("MA201", 30);
         InMemoryCourseRepository courseRepository = new InMemoryCourseRepository();
@@ -36,7 +44,7 @@ public class CourseServiceTest {
         courseRepository.save(ma201);
 
         enrollmentRepository = new InMemoryEnrollmentRepository();
-        service = new CourseService(courseRepository, enrollmentRepository);
+        service = new CourseService(studentRepository, courseRepository, enrollmentRepository);
     }
 
     private static Course course(String id, int capacity) {
@@ -94,5 +102,31 @@ public class CourseServiceTest {
     @Test
     void getRemainingSeatsRejectsUnknownCourse() {
         assertThrows(CourseNotFoundException.class, () -> service.getRemainingSeats("CS999"));
+    }
+
+    @Test
+    void findEnrolledCoursesReturnsCoursesInEnrollmentOrder() {
+        saveEnrollment("S1", "MA201");
+        saveEnrollment("S1", "CS101");
+
+        assertEquals(List.of(ma201, cs101), service.findEnrolledCoursesByStudentId("S1"));
+    }
+
+    @Test
+    void findEnrolledCoursesIgnoresOtherStudents() {
+        saveEnrollment("S1", "CS101");
+        saveEnrollment("S2", "MA201");
+
+        assertEquals(List.of(cs101), service.findEnrolledCoursesByStudentId("S1"));
+    }
+
+    @Test
+    void findEnrolledCoursesReturnsEmptyListWhenNothingEnrolled() {
+        assertTrue(service.findEnrolledCoursesByStudentId("S1").isEmpty());
+    }
+
+    @Test
+    void findEnrolledCoursesRejectsUnknownStudent() {
+        assertThrows(StudentNotFoundException.class, () -> service.findEnrolledCoursesByStudentId("S9"));
     }
 }
