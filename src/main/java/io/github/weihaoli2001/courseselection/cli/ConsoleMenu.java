@@ -110,7 +110,7 @@ public class ConsoleMenu {
 
     private void handleEnroll(String studentId) {
         while (true) {
-            System.out.println("Course id (0 to go back): ");
+            System.out.print("Course id (0 to go back): ");
             String input = scanner.nextLine().trim();
             if (input.equals("0")) {
                 return;
@@ -141,12 +141,12 @@ public class ConsoleMenu {
     }
 
     private void printCourseList(List<Course> courses) {
-        System.out.printf("%-3s %-10s  %-20s  %-15s  %-10s  %-10s  %-10s%n",
+        System.out.printf("%-3s %-10s  %-20s  %-20s  %-10s  %-10s  %-10s%n",
                 "No.", "Course Id", "Course Name", "Time Slots",
                 "Credits", "Capacity", "Remaining");
         int i = 1;
         for (Course course : courses) {
-            System.out.println(String.format("%-3s %-10s  %-20s  %-15s  %-10d  %-10d  %-10d",
+            System.out.println(String.format("%-3s %-10s  %-20s  %-20s  %-10d  %-10d  %-10d",
                     i + ")", course.getId(), course.getName(), formatTimeSlots(course.getTimeSlots()),
                     course.getCredits(), course.getCapacity(), courseService.getRemainingSeats(course.getId())));
             i += 1;
@@ -161,6 +161,6 @@ public class ConsoleMenu {
             String end = timeSlot.end().toString();
             parts.add(day + ": " + start + " - " + end);
         }
-        return String.join(",", parts);
+        return String.join(", ", parts);
     }
 }
