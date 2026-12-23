@@ -19,6 +19,7 @@ import io.github.weihaoli2001.courseselection.exception.CourseFullException;
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.CreditLimitExceededException;
 import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
+import io.github.weihaoli2001.courseselection.exception.EnrollmentNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.TimeConflictException;
 import io.github.weihaoli2001.courseselection.model.Course;
@@ -182,5 +183,47 @@ public class EnrollmentServiceTest {
         assertThrows(CreditLimitExceededException.class, () -> service.enroll("S1", "SMALL"));
 
         assertFalse(enrollmentRepository.existsByStudentIdAndCourseId("S1", "SMALL"));
+    }
+
+    @Test
+    void dropRemovesEnrollment() {
+        service.enroll("S1", "CS101");
+
+        service.drop("S1", "CS101");
+
+        assertFalse(enrollmentRepository.existsByStudentIdAndCourseId("S1", "CS101"));
+    }
+
+    @Test
+    void dropRejectsWhenNotEnrolled() {
+        service.enroll("S1", "CS101");
+
+        assertThrows(EnrollmentNotFoundException.class, () -> service.drop("S1", "MA201"));
+
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S1", "CS101"));
+    }
+
+    @Test
+    void dropKeepsOtherEnrollments() {
+        service.enroll("S1", "CS101");
+        service.enroll("S1", "MA201");
+        service.enroll("S2", "CS101");
+
+        service.drop("S1", "CS101");
+
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S1", "MA201"));
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S2", "CS101"));
+    }
+
+    @Test
+    void dropFreesSeatForAnotherStudent() {
+        service.enroll("S1", "CS101");
+        service.enroll("S2", "CS101");
+        assertThrows(CourseFullException.class, () -> service.enroll("S3", "CS101"));
+
+        service.drop("S1", "CS101");
+        service.enroll("S3", "CS101");
+
+        assertTrue(enrollmentRepository.existsByStudentIdAndCourseId("S3", "CS101"));
     }
 }

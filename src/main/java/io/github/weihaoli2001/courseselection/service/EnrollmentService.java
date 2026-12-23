@@ -8,11 +8,11 @@ import io.github.weihaoli2001.courseselection.exception.CourseFullException;
 import io.github.weihaoli2001.courseselection.exception.CourseNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.CreditLimitExceededException;
 import io.github.weihaoli2001.courseselection.exception.DuplicateEnrollmentException;
+import io.github.weihaoli2001.courseselection.exception.EnrollmentNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
 import io.github.weihaoli2001.courseselection.exception.TimeConflictException;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.Enrollment;
-import io.github.weihaoli2001.courseselection.model.Student;
 import io.github.weihaoli2001.courseselection.repository.CourseRepository;
 import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.StudentRepository;
@@ -67,5 +67,11 @@ public class EnrollmentService {
             throw new CreditLimitExceededException(studentId, totalCredits, MAX_CREDITS);
         }
         enrollmentRepository.save(new Enrollment(studentId, courseId, LocalDateTime.now(clock)));
+    }
+
+    public void drop(String studentId, String courseId) {
+        if (!enrollmentRepository.deleteByStudentIdAndCourseId(studentId, courseId)) {
+            throw new EnrollmentNotFoundException(studentId, courseId);
+        }
     }
 }
