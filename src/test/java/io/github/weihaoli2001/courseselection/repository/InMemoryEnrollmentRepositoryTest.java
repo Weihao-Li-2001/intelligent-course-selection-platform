@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryEnrollmentRepository;
 
 public class InMemoryEnrollmentRepositoryTest {
     private static final LocalDateTime DEFAULT_ENROLLED_AT = LocalDateTime.of(2026, 12, 4, 8, 30);

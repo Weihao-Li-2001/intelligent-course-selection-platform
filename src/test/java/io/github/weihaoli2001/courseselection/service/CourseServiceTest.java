@@ -19,9 +19,9 @@ import io.github.weihaoli2001.courseselection.model.Enrollment;
 import io.github.weihaoli2001.courseselection.model.Student;
 import io.github.weihaoli2001.courseselection.model.TimeSlot;
 import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryCourseRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryEnrollmentRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryCourseRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryEnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryStudentRepository;
 
 public class CourseServiceTest {
     private static final LocalDateTime DEFAULT_ENROLLED_AT = LocalDateTime.of(2026, 12, 23, 10, 0);

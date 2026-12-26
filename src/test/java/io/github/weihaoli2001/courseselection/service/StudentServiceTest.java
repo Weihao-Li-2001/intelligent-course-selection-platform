@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.exception.StudentNotFoundException;
 import io.github.weihaoli2001.courseselection.model.Student;
-import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryStudentRepository;
 
 public class StudentServiceTest {
     private StudentService service;

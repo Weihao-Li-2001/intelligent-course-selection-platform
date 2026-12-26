@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.repository.csv.CsvEnrollmentRepository;
 
 public class CsvEnrollmentRepositoryTest {
     private static final LocalDateTime DEFAULT_ENROLLED_AT = LocalDateTime.of(2026, 12, 4, 8, 30);

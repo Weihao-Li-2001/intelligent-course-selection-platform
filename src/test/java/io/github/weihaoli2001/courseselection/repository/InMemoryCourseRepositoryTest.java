@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.TimeSlot;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryCourseRepository;
 
 public class InMemoryCourseRepositoryTest {
     private static final List<TimeSlot> DEFAULT_TIME_SLOTS = List

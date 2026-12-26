@@ -1,10 +1,11 @@
-package io.github.weihaoli2001.courseselection.repository;
+package io.github.weihaoli2001.courseselection.repository.memory;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import io.github.weihaoli2001.courseselection.model.Enrollment;
+import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
 
 public class InMemoryEnrollmentRepository implements EnrollmentRepository {
     private record EnrollmentKey(String studentId, String courseId) {}

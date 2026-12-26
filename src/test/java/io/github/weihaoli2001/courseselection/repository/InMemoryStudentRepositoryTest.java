@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.weihaoli2001.courseselection.model.Student;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryStudentRepository;
 
 public class InMemoryStudentRepositoryTest {
     private InMemoryStudentRepository repo;

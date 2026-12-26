@@ -1,4 +1,4 @@
-package io.github.weihaoli2001.courseselection.repository;
+package io.github.weihaoli2001.courseselection.repository.memory;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import io.github.weihaoli2001.courseselection.model.Course;
+import io.github.weihaoli2001.courseselection.repository.CourseRepository;
 
 public class InMemoryCourseRepository implements CourseRepository {
     private final Map<String, Course> courses = new LinkedHashMap<>();

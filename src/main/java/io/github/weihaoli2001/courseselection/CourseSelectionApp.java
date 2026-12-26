@@ -7,11 +7,11 @@ import java.util.Scanner;
 
 import io.github.weihaoli2001.courseselection.cli.ConsoleMenu;
 import io.github.weihaoli2001.courseselection.repository.CourseRepository;
-import io.github.weihaoli2001.courseselection.repository.CsvEnrollmentRepository;
 import io.github.weihaoli2001.courseselection.repository.EnrollmentRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryCourseRepository;
-import io.github.weihaoli2001.courseselection.repository.InMemoryStudentRepository;
 import io.github.weihaoli2001.courseselection.repository.StudentRepository;
+import io.github.weihaoli2001.courseselection.repository.csv.CsvEnrollmentRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryCourseRepository;
+import io.github.weihaoli2001.courseselection.repository.memory.InMemoryStudentRepository;
 import io.github.weihaoli2001.courseselection.service.CourseService;
 import io.github.weihaoli2001.courseselection.service.EnrollmentService;
 import io.github.weihaoli2001.courseselection.service.StudentService;
