@@ -1,4 +1,4 @@
-package io.github.weihaoli2001.courseselection.repository;
+package io.github.weihaoli2001.courseselection.repository.csv;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
