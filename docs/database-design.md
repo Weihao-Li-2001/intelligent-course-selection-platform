@@ -29,7 +29,7 @@ erDiagram
 
     course_timeslot {
         varchar course_id PK, FK
-        varchar day_of_week PK
+        enum day_of_week PK
         time start_time PK
         time end_time
     }
