@@ -32,7 +32,12 @@ public class JdbcStudentRepository implements StudentRepository {
 
     @Override
     public void save(Student student) {
-        String sql = "INSERT INTO student(id, name) VALUES(?, ?) ON DUPLICATE KEY UPDATE name = ?";
+        String sql = """
+                INSERT INTO student(id, name)
+                VALUES(?, ?)
+                ON DUPLICATE KEY
+                UPDATE name = ?;
+                """;
         try (
                 PreparedStatement stmt = connection.prepareStatement(sql);
         // ResultSet rs = stmt.executeQuery();
@@ -48,7 +53,11 @@ public class JdbcStudentRepository implements StudentRepository {
 
     @Override
     public Optional<Student> findById(String studentId) {
-        String sql = "SELECT id, name FROM student WHERE id = ?";
+        String sql = """
+                SELECT id, name
+                FROM student
+                WHERE id = ?;
+                """;
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
             stmt.setString(1, studentId);
             try (ResultSet rs = stmt.executeQuery()) {
@@ -64,7 +73,10 @@ public class JdbcStudentRepository implements StudentRepository {
 
     @Override
     public List<Student> findAll() {
-        String sql = "SELECT id, name FROM student";
+        String sql = """
+                SELECT id, name
+                FROM student;
+                """;
         List<Student> students = new ArrayList<>();
         try (
                 PreparedStatement stmt = connection.prepareStatement(sql);
