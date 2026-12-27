@@ -2,7 +2,7 @@
 
 A course selection system in Java, built in stages: it starts as a layered command-line application and is planned to grow into a Spring Boot service that handles high-concurrency enrollment and recommends courses.
 
-> **Status: in development.** The command-line version works and saves enrollments to a CSV file. Everything under [Roadmap](#roadmap) marked as planned is not implemented yet.
+> **In development.** The CLI saves enrollments to CSV. The JDBC repositories for students, courses and enrollments have MySQL integration tests. Connecting them to the CLI and managing transactions across repositories are the next steps.
 
 ## Features
 
@@ -33,11 +33,19 @@ mvn clean compile
 java -cp target/classes io.github.weihaoli2001.courseselection.CourseSelectionApp
 ```
 
-Run the tests:
+Run the test suite with Maven.
 
 ```bash
 mvn clean test
 ```
+
+### MySQL integration tests
+
+The CLI runs without MySQL. To run the JDBC tests, create a local MySQL 8 database named `course_selection` and apply [schema.sql](src/main/resources/schema.sql) to the empty database. See the [database design](docs/database-design.md) for table relationships.
+
+Create `.env` in the project root or set the corresponding environment variables. Set `DB_URL` to `jdbc:mysql://localhost:3306/course_selection`. Set `DB_USERNAME` and `DB_PASSWORD` for a local account with SELECT, INSERT, UPDATE and DELETE privileges on the project tables. Keep credentials out of Git.
+
+Run `mvn clean test` again. The JDBC tests roll back their changes after each test. They skip when the URL is missing or differs from the local URL above. The empty-course test also skips if the course table already contains data.
 
 ## Try It
 
@@ -69,7 +77,7 @@ cli          console input and output
   |
 service      enrollment rules and queries
   |
-repository   storage interfaces, with in-memory and CSV implementations
+repository   storage interfaces with in-memory, CSV and JDBC implementations
 ```
 
 - `model` holds the domain classes: `Course`, `Student`, `Enrollment` and `TimeSlot`.
@@ -78,7 +86,7 @@ repository   storage interfaces, with in-memory and CSV implementations
 
 Design decisions:
 
-- **Services depend on repository interfaces.** Enrollments moved from memory to a CSV file without changing any service, and MySQL can be added the same way.
+- **Services depend on repository interfaces.** The CLI uses in-memory student and course repositories and a CSV enrollment repository. The JDBC repositories accept a shared connection so callers can manage transactions across multiple repositories.
 - **Remaining seats are calculated, not stored.** Counting enrollments on each request costs more, but the number cannot drift from the actual enrollments.
 - **The clock is injected.** Tests use a fixed time, so their results are repeatable.
 
@@ -89,7 +97,7 @@ Known limitation: enrollment checks the rules and then saves, without locking. T
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | Command-line application | Working |
-| 2 | Persistence: CSV file, then MySQL with JDBC | CSV working, MySQL planned |
+| 2 | CSV and MySQL persistence | CSV in the CLI, JDBC repositories tested, CLI integration pending |
 | 3 | REST API with Spring Boot, MyBatis and JWT authentication | Planned |
 | 4 | High-concurrency enrollment: database locking compared with Redis, measured by load tests | Planned |
 | 5 | Course recommendation service in Python | Planned |
