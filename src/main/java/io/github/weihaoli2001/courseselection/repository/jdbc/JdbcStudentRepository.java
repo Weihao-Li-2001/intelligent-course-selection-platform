@@ -1,6 +1,5 @@
 package io.github.weihaoli2001.courseselection.repository.jdbc;
 
-import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,9 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import io.github.weihaoli2001.courseselection.repository.StudentRepository;
 import io.github.weihaoli2001.courseselection.model.Student;
-import io.github.cdimascio.dotenv.Dotenv;
+import io.github.weihaoli2001.courseselection.repository.StudentRepository;
 
 public class JdbcStudentRepository implements StudentRepository {
     /*

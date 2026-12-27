@@ -1,7 +1,10 @@
 package io.github.weihaoli2001.courseselection.repository.jdbc;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -15,11 +18,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.github.cdimascio.dotenv.Dotenv;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.Enrollment;
 import io.github.weihaoli2001.courseselection.model.Student;
 import io.github.weihaoli2001.courseselection.model.TimeSlot;
+import io.github.weihaoli2001.courseselection.support.TestDatabase;
 
 class JdbcEnrollmentRepositoryTest {
     private static final LocalDateTime FIRST = LocalDateTime.of(2026, 12, 27, 9, 15, 30);
@@ -38,12 +41,7 @@ class JdbcEnrollmentRepositoryTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        Dotenv config = Dotenv.configure().ignoreIfMissing().load();
-        String url = config.get("DB_URL");
-        assumeTrue("jdbc:mysql://localhost:3306/course_selection".equals(url),
-                "These tests require the local course_selection database");
-        ConnectionFactory factory = new ConnectionFactory(
-                url, config.get("DB_USERNAME"), config.get("DB_PASSWORD"));
+        ConnectionFactory factory = TestDatabase.createConnectionFactory();
         connection = factory.getConnection();
         connection.setAutoCommit(false);
         repo = new JdbcEnrollmentRepository(connection);

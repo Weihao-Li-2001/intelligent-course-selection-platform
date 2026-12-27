@@ -2,7 +2,7 @@
 
 A course selection system in Java, built in stages: it starts as a layered command-line application and is planned to grow into a Spring Boot service that handles high-concurrency enrollment and recommends courses.
 
-> **In development.** The CLI saves enrollments to CSV. The JDBC repositories for students, courses and enrollments have MySQL integration tests. Connecting them to the CLI and managing transactions across repositories are the next steps.
+> **In development.** The CLI still saves enrollments to CSV. MySQL integration tests cover the JDBC repositories and enrollment transactions. Connecting the CLI to MySQL is the next step.
 
 ## Features
 
@@ -41,11 +41,13 @@ mvn clean test
 
 ### MySQL integration tests
 
-The CLI runs without MySQL. To run the JDBC tests, create a local MySQL 8 database named `course_selection` and apply [schema.sql](src/main/resources/schema.sql) to the empty database. See the [database design](docs/database-design.md) for table relationships.
+The CLI runs without MySQL. To run the JDBC tests, create a separate local MySQL 8 database named `course_selection_test` and apply [schema.sql](src/main/resources/schema.sql) to the empty database. See the [database design](docs/database-design.md) for table relationships.
 
-Create `.env` in the project root or set the corresponding environment variables. Set `DB_URL` to `jdbc:mysql://localhost:3306/course_selection`. Set `DB_USERNAME` and `DB_PASSWORD` for a local account with SELECT, INSERT, UPDATE and DELETE privileges on the project tables. Keep credentials out of Git.
+Set the three `TEST_DB_*` variables from [.env.example](.env.example) in the environment or a local `.env` file in the project root. Use `jdbc:mysql://localhost:3306/course_selection_test` and the local account `course_test` with SELECT, INSERT, UPDATE and DELETE privileges on the test database only. Keep credentials out of Git.
 
-Run `mvn clean test` again. The JDBC tests roll back their changes after each test. They skip when the URL is missing or differs from the local URL above. The empty-course test also skips if the course table already contains data.
+Run `mvn clean test` and check the skipped count. JDBC tests skip if the URL or username differs from the values above or the password is missing or blank. The empty-course test also skips if the course table already contains data.
+
+Repository tests roll back their changes after each test. Service tests commit setup data, verify results on fresh connections and delete their own records by ID. One test uses Mockito to simulate a failure before commit and verify that the service rolls back before closing the connection.
 
 ## Try It
 
@@ -97,7 +99,7 @@ Known limitation: enrollment checks the rules and then saves, without locking. T
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | Command-line application | Working |
-| 2 | CSV and MySQL persistence | CSV in the CLI, JDBC repositories tested, CLI integration pending |
+| 2 | CSV and MySQL persistence | JDBC repositories and enrollment transactions tested, CLI integration pending |
 | 3 | REST API with Spring Boot, MyBatis and JWT authentication | Planned |
 | 4 | High-concurrency enrollment: database locking compared with Redis, measured by load tests | Planned |
 | 5 | Course recommendation service in Python | Planned |

@@ -17,9 +17,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.github.cdimascio.dotenv.Dotenv;
 import io.github.weihaoli2001.courseselection.model.Course;
 import io.github.weihaoli2001.courseselection.model.TimeSlot;
+import io.github.weihaoli2001.courseselection.support.TestDatabase;
 
 class JdbcCourseRepositoryTest {
     private static final TimeSlot MON = slot(DayOfWeek.MONDAY, 9);
@@ -45,12 +45,7 @@ class JdbcCourseRepositoryTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        Dotenv config = Dotenv.configure().ignoreIfMissing().load();
-        String url = config.get("DB_URL");
-        assumeTrue("jdbc:mysql://localhost:3306/course_selection".equals(url),
-                "These tests require the local course_selection database");
-        ConnectionFactory factory = new ConnectionFactory(
-                url, config.get("DB_USERNAME"), config.get("DB_PASSWORD"));
+        ConnectionFactory factory = TestDatabase.createConnectionFactory();
         connection = factory.getConnection();
         connection.setAutoCommit(false);
         repo = new JdbcCourseRepository(connection);
